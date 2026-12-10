@@ -29,6 +29,7 @@ class TemplateController
     protected $validation;
 
     // Add these two properties :Alankarika
+    protected $language = null;   // add next to $courseId etc.
     protected $useCustomTable = false;
     protected $courseId = null;
     protected $learningPathId = null;
@@ -84,7 +85,25 @@ class TemplateController
         $this->courseId = null;
         $this->learningPathId = null; // Add this line
         $this->connection = null;
+        $this->language = null;
         return $this;
+    }
+
+
+    /**
+     * Force template language (e.g. recipient's language instead of auth user's).
+     */
+    public function forLanguage(?string $language): self
+    {
+        $this->language = $language;
+        return $this;
+    }
+
+    private function resolveLanguage(): string
+    {
+        return $this->language
+            ?: $this->app->config->get('app.locale')
+            ?: $this->app->config->get('app.fallback_locale');
     }
 
     // End : For Custom Notification : Alankarika
@@ -174,8 +193,11 @@ class TemplateController
     // dynamic table model
     public function findTemplateUsingEvent($event, $data, $link = '')
     {
-        $appLang = $this->app->config->get('app.locale')
-            ?: $this->app->config->get('app.fallback_locale');
+        // $appLang = $this->app->config->get('app.locale')
+        //     ?: $this->app->config->get('app.fallback_locale');
+
+        $appLang = $this->resolveLanguage();   // was app.locale
+        $this->language = null;                // don't leak into the next call
 
 
         $templateData = null;
